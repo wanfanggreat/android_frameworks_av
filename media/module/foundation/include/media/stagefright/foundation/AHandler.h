@@ -1,22 +1,8 @@
-/*
- * Copyright (C) 2010 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 #ifndef A_HANDLER_H_
 
 #define A_HANDLER_H_
+
+#include <stddef.h>
 
 #include <media/stagefright/foundation/ALooper.h>
 #include <utils/KeyedVector.h>
@@ -27,14 +13,9 @@ namespace android {
 struct AMessage;
 
 struct AHandler : public RefBase {
-    AHandler()
-        : mID(0),
-          mVerboseStats(false),
-          mMessageCounter(0),
-          mDeliveringMessage(false),
-          mCurrentMessageWhat(0),
-          mCurrentMessageStartTimeUs(0){
-    }
+    AHandler();
+
+    virtual ~AHandler();
 
     ALooper::handler_id id() const {
         return mID;
@@ -53,12 +34,28 @@ struct AHandler : public RefBase {
         return const_cast<AHandler *>(this);
     }
 
+#if defined(AHANDLER_ENABLE_TEST_HOOKS)
+    // Visible for testing only. Production builds of this library do not
+    // define AHANDLER_ENABLE_TEST_HOOKS, so these symbols do not exist there
+    // and registration can never be disabled in a shipped image.
+    static void setRegistrationEnabledForTest(bool enabled);
+    static size_t registeredHandlerCountForTest();
+    static bool isManagedHandlerForTest(const AHandler *handler);
+#endif
+
 protected:
     virtual void onMessageReceived(const sp<AMessage> &msg) = 0;
 
 private:
     friend struct AMessage;      // deliverMessage()
     friend struct ALooperRoster; // setID()
+
+    // True for handlers constructed by this copy of the library. Handlers
+    // built by prebuilt modules that were compiled against an older header
+    // never run this constructor and are therefore unregistered; they lack
+    // mLock and the delivery status fields and must take the compatibility
+    // delivery path.
+    static bool isManagedHandler(const AHandler *handler);
 
     ALooper::handler_id mID;
     wp<ALooper> mLooper;

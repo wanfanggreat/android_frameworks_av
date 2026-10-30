@@ -157,6 +157,19 @@ cc_library_static {
     ],
 }
 
+// Test-only build of the library with AHANDLER_ENABLE_TEST_HOOKS so that
+// tests can simulate AHandler objects built against an older header.
+// Production modules never link this variant and the production
+// libstagefright_foundation does not define the macro, so the registry
+// control symbols do not exist in shipped images.
+cc_library_static {
+    name: "libstagefright_foundation_ahandler_test",
+    defaults: ["libstagefright_foundation_defaults"],
+    cflags: [
+        "-DAHANDLER_ENABLE_TEST_HOOKS",
+    ],
+}
+
 // this gets linked into extractors in media mainline module
 // so must be ndk api 29 so that it runs on >=Q
 cc_library_static {

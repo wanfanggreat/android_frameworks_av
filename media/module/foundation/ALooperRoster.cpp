@@ -143,34 +143,42 @@ void ALooperRoster::dump(int fd, const Vector<String16>& args) {
             s.append(looper->getName());
             sp<AHandler> handler = info.mHandler.promote();
             if (handler != NULL) {
-                bool deliveringMessages;
-                uint32_t currentMessageWhat;
-                int64_t currentDeliveryDurationUs;
-                handler->getDeliveryStatus(deliveringMessages,
-                                           currentMessageWhat,
-                                           currentDeliveryDurationUs);
-                handler->mVerboseStats = verboseStats;
-                s.appendFormat(": %" PRIu64 " messages processed, delivering "
-                               "%d, current msg %" PRIu32 ", current msg "
-                               "durationUs %" PRIu64 "",
-                               handler->mMessageCounter,
-                               deliveringMessages,
-                               currentMessageWhat,
-                               currentDeliveryDurationUs);
-                if (verboseStats) {
-                    for (size_t j = 0; j < handler->mMessages.size(); j++) {
-                        char fourcc[15];
-                        makeFourCC(handler->mMessages.keyAt(j), fourcc, sizeof(fourcc));
-                        s.appendFormat("\n    %s: %u",
-                                fourcc,
-                                handler->mMessages.valueAt(j));
-                    }
+                if (!AHandler::isManagedHandler(handler.get())) {
+                    // Built by a module compiled against an older AHandler
+                    // layout: mMessageCounter, mMessages and the delivery
+                    // status fields are at different offsets, so report the
+                    // handler without touching any of them.
+                    s.append(": legacy handler (stats unavailable)");
                 } else {
-                    handler->mMessages.clear();
-                }
-                if (clear || (verboseStats && !oldVerbose)) {
-                    handler->mMessageCounter = 0;
-                    handler->mMessages.clear();
+                    bool deliveringMessages;
+                    uint32_t currentMessageWhat;
+                    int64_t currentDeliveryDurationUs;
+                    handler->getDeliveryStatus(deliveringMessages,
+                                               currentMessageWhat,
+                                               currentDeliveryDurationUs);
+                    handler->mVerboseStats = verboseStats;
+                    s.appendFormat(": %" PRIu64 " messages processed, delivering "
+                                   "%d, current msg %" PRIu32 ", current msg "
+                                   "durationUs %" PRIu64 "",
+                                   handler->mMessageCounter,
+                                   deliveringMessages,
+                                   currentMessageWhat,
+                                   currentDeliveryDurationUs);
+                    if (verboseStats) {
+                        for (size_t j = 0; j < handler->mMessages.size(); j++) {
+                            char fourcc[15];
+                            makeFourCC(handler->mMessages.keyAt(j), fourcc, sizeof(fourcc));
+                            s.appendFormat("\n    %s: %u",
+                                    fourcc,
+                                    handler->mMessages.valueAt(j));
+                        }
+                    } else {
+                        handler->mMessages.clear();
+                    }
+                    if (clear || (verboseStats && !oldVerbose)) {
+                        handler->mMessageCounter = 0;
+                        handler->mMessages.clear();
+                    }
                 }
             } else {
                 s.append(": <stale handler>");

@@ -210,6 +210,17 @@ std::shared_ptr<MultiAccessUnitInterface> ComponentStore::tryCreateMultiAccessUn
     if (c2interface == nullptr) {
         return nullptr;
     }
+    // The Dolby audio components were built against the Android 13 Codec2 ABI.
+    // With the large-audio-frame (multi access unit) wrapper the framework
+    // routes parameters through a second interface, installs a
+    // MultiAccessUnitListener and creates an extra linear block pool; the
+    // vendor component's start() then never returns and CCodec's 1.5 s
+    // watchdog releases it. Keep c2.dolby.* on the plain interface path.
+    const C2String interfaceName = c2interface->getName();
+    if (interfaceName.rfind("c2.dolby.", 0) == 0) {
+        LOG(INFO) << "multi-AU bypassed for " << interfaceName;
+        return nullptr;
+    }
     // Framework support for Large audio frame feature depends on:
     // 1. The capability of the implementation to use the same input buffer
     //    for different C2Work (C2Config::api_feature_t::API_SAME_INPUT_BUFFER)

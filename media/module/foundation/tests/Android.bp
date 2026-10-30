@@ -9,6 +9,41 @@ package {
     ],
 }
 
+// The library under test is built with AHANDLER_ENABLE_TEST_HOOKS by the
+// libstagefright_foundation_ahandler_test module in the parent directory, so
+// that the compatibility tests can simulate handlers built against an older
+// AHandler header. The production libstagefright_foundation never defines
+// this macro, so the registry control symbols do not exist in shipped images.
+cc_test_host {
+    name: "AHandlerCompatTest",
+    gtest: true,
+
+    srcs: [
+        "AHandlerCompat_test.cpp",
+    ],
+
+    cflags: [
+        "-Werror",
+        "-Wall",
+        "-DAHANDLER_ENABLE_TEST_HOOKS",
+    ],
+
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+
+    static_libs: [
+        "libstagefright_foundation_ahandler_test",
+    ],
+
+    target: {
+        darwin: {
+            enabled: false,
+        },
+    },
+}
+
 cc_test {
     name: "sf_foundation_test",
     test_suites: ["device-tests"],
